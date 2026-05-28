@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Anis Admin | TNG STORE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Changa:wght@400;600;800&family=Montserrat:wght@700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #090a0f;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-color: #deff9a;
+            --text-main: #ffffff;
+            --text-muted: #a0a5b5;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Changa', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            padding: 30px 5%;
+        }
+
+        /* الهيدر */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 30px;
+        }
+
+        .logo-area h1 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 1.8rem;
+            font-weight: 900;
+            letter-spacing: 1px;
+        }
+
+        .logo-area span {
+            color: var(--accent-color);
+            font-size: 0.9rem;
+            font-weight: bold;
+        }
+
+        .refresh-btn {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+        }
+
+        .refresh-btn:hover {
+            background: white;
+            color: var(--bg-dark);
+        }
+
+        /* كروت الإحصائيات */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .stat-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 25px;
+            border-radius: 16px;
+            backdrop-filter: blur(10px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card p {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 10px;
+        }
+
+        .stat-card h2 {
+            font-family: 'Montserrat', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--text-main);
+        }
+
+        .stat-card.revenue h2 {
+            color: var(--accent-color);
+        }
+
+        /* أدوات التحكم والبحث */
+        .controls-row {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+            flex-wrap: wrap;
+        }
+
+        .search-input, .filter-select {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            padding: 12px 20px;
+            border-radius: 10px;
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 280px;
+        }
+
+        .filter-select {
+            min-width: 180px;
+            cursor: pointer;
+        }
+
+        .filter-select option {
+            background: #090a0f;
+            color: white;
+        }
+
+        /* جدول البيانات */
+        .table-container {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            overflow-x: auto;
+            backdrop-filter: blur(10px);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: right;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            padding: 15px 20px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.01);
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(255, 255, 255, 0.01);
+        }
+
+        /* شارات التصميم */
+        .badge {
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.85rem;
+            font-weight: bold;
+        }
+        .badge-size { background: rgba(255, 255, 255, 0.1); color: white; }
+        .badge-color { background: rgba(222, 255, 154, 0.15); color: var(--accent-color); }
+
+        /* شاشة التحميل */
+        .loading-status {
+            text-align: center;
+            padding: 50px;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+        }
+
+        @media (max-width: 768px) {
+            .controls-row { flex-direction: column; }
+            body { padding: 15px 3%; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo-area">
+            <h1>Anis Admin</h1>
+            <span>لوحة إدارة طلبات TNG STORE</span>
+        </div>
+        <button class="refresh-btn" onclick="fetchOrders()">تحديث البيانات 🔄</button>
+    </header>
+
+    <!-- بطاقات الإحصائيات الحية -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <p>إجمالي الطلبات المستلمة</p>
+            <h2 id="totalOrdersCount">0</h2>
+        </div>
+        <div class="stat-card revenue">
+            <p>إجمالي المبيعات المتوقعة</p>
+            <h2 id="totalRevenueCount">0 DA</h2>
+        </div>
+        <div class="stat-card">
+            <p>توصيل للمنزل</p>
+            <h2 id="homeDeliveryCount">0</h2>
+        </div>
+    </div>
+
+    <!-- أدوات البحث والفلترة -->
+    <div class="controls-row">
+        <input type="text" id="adminSearch" class="search-input" placeholder="ابحث باسم الزبون، الولاية، أو المنتج..." oninput="filterTable()">
+        <select id="wilayaFilter" class="filter-select" onchange="filterTable()">
+            <option value="all">كل الولايات</option>
+        </select>
+    </div>
+
+    <!-- حاوية الجدول -->
+    <div class="table-container">
+        <div id="loading" class="loading-status">جاري جلب الطلبات الحية من النظام... ⏳</div>
+        <table id="ordersTable" style="display: none;">
+            <thead>
+                <tr>
+                    <th>التاريخ والوقت</th>
+                    <th>اسم الزبون</th>
+                    <th>المنتج</th>
+                    <th>اللون</th>
+                    <th>المقاس</th>
+                    <th>الولاية</th>
+                    <th>البلدية</th>
+                    <th>العنوان الكامل</th>
+                    <th>نوع التوصيل</th>
+                    <th>المجموع الإجمالي</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody">
+                <!-- الأسطر تضاف هنا برمجياً -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // الرابط الخاص بك الموجه لجلب البيانات
+        const scriptUrl = "https://script.google.com/macros/s/AKfycbzrbfDk959jKBnkBcqeHkS6SFId-sPH2QSWNhDnOCqU4atrrnOp9EbdUxkZh-xAjuZvwA/exec";
+        let allOrders = [];
+
+        // دالة جلب البيانات الأساسية عند تحميل الصفحة
+        async function fetchOrders() {
+            const loadingDiv = document.getElementById('loading');
+            const tableElement = document.getElementById('ordersTable');
+            
+            loadingDiv.style.display = "block";
+            loadingDiv.innerText = "جاري جلب الطلبات الحية من النظام... ⏳";
+            tableElement.style.style = "none";
+            tableBody.innerHTML = "";
+
+            try {
+                const response = await fetch(scriptUrl);
+                allOrders = await response.json();
+                
+                loadingDiv.style.display = "none";
+                tableElement.style.display = "table";
+                
+                buildTable(allOrders);
+                calculateStats(allOrders);
+                populateWilayaFilter(allOrders);
+                
+            } catch (error) {
+                console.error("Error fetching data:", error);
+                loadingDiv.innerText = "❌ فشل في الاتصال بالنظام. تأكد من عمل نشر (Deploy) جديد للسكربت كـ Anyone.";
+            }
+        }
+
+        // بناء أسطر الجدول
+        function buildTable(orders) {
+            const tbody = document.getElementById('tableBody');
+            tbody.innerHTML = "";
+
+            if(orders.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center; color:var(--text-muted);">لا توجد أي طلبات مسجلة حالياً في النظام.</td></tr>`;
+                return;
+            }
+
+            orders.forEach(order => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td style="font-family:'Montserrat'; font-size:0.85rem; color:var(--text-muted);">${order.orderDate}</td>
+                    <td style="font-weight:bold;">${order.customerName}</td>
+                    <td>${order.productName}</td>
+                    <td><span class="badge badge-color">${order.productColor}</span></td>
+                    <td><span class="badge badge-size">${order.productSize}</span></td>
+                    <td style="color:var(--accent-color); font-weight:600;">${order.wilaya}</td>
+                    <td>${order.commune}</td>
+                    <td style="white-space: normal; max-width: 200px;">${order.address}</td>
+                    <td>${order.shippingType}</td>
+                    <td style="font-family:'Montserrat'; font-weight:bold; color:var(--accent-color);">${order.totalPrice}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // حساب الإحصائيات الفورية
+        function calculateStats(orders) {
+            document.getElementById('totalOrdersCount').innerText = orders.length;
+            
+            let totalRevenue = 0;
+            let homeDelivery = 0;
+
+            orders.forEach(order => {
+                // استخراج الأرقام فقط من خانة السعر الإجمالي لحساب المجموع
+                const priceNum = parseInt(order.totalPrice.replace(/[^0-9]/g, '')) || 0;
+                totalRevenue += priceNum;
+
+                if(order.shippingType.includes("منزل") || order.shippingType.includes("Home")) {
+                    homeDelivery++;
+                }
+            });
+
+            document.getElementById('totalRevenueCount').innerText = totalRevenue.toLocaleString() + " DA";
+            document.getElementById('homeDeliveryCount').innerText = homeDelivery;
+        }
+
+        // ملء قائمة الفلترة بالولايات المتوفرة تلقائياً بدون تكرار
+        function populateWilayaFilter(orders) {
+            const filter = document.getElementById('wilayaFilter');
+            // الاحتفاظ بالخيار الأول فقط
+            filter.innerHTML = '<option value="all">كل الولايات</option>';
+            
+            const wilayas = [...new Set(orders.map(o => o.wilaya.trim()))];
+            wilayas.forEach(w => {
+                if(w) {
+                    const opt = document.createElement('option');
+                    opt.value = w;
+                    opt.innerText = w;
+                    filter.appendChild(opt);
+                }
+            });
+        }
+
+        // الفلترة والبحث المباشر
+        function filterTable() {
+            const searchQuery = document.getElementById('adminSearch').value.toLowerCase();
+            const selectedWilaya = document.getElementById('wilayaFilter').value;
+
+            const filtered = allOrders.filter(order => {
+                const matchesSearch = 
+                    order.customerName.toLowerCase().includes(searchQuery) ||
+                    order.wilaya.toLowerCase().includes(searchQuery) ||
+                    order.productName.toLowerCase().includes(searchQuery) ||
+                    order.productSize.toLowerCase().includes(searchQuery);
+                
+                const matchesWilaya = (selectedWilaya === "all" || order.wilaya.trim() === selectedWilaya);
+
+                return matchesSearch && matchesWilaya;
+            });
+
+            buildTable(filtered);
+        }
+
+        // التحميل التلقائي عند فتح الصفحة
+        window.onload = fetchOrders;
+    </script>
+</body>
+</html>
